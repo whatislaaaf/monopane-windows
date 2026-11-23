@@ -70,6 +70,8 @@ bool g_altChordUsed = false; // an alt-masked chord ran; mask the coming alt-up
 // Per physical key: what we sent on keydown, so the matching keyup is
 // translated even if the layer key was released first.
 KeyId g_translated[kKeySlots] = {};
+// Per physical key: its g_translated came from the nav layer.
+bool g_fromNav[kKeySlots] = {};
 
 void FillKeyInput(INPUT& in, KeyId id, bool down)
 {
@@ -211,6 +213,7 @@ void ReleaseTranslatedKeys()
                 SendKey(g_translated[slot], false);
             g_translated[slot] = 0;
         }
+        g_fromNav[slot] = false;
     }
     g_layerHeld = 0;
     g_switcherHeld = 0;
@@ -237,6 +240,54 @@ void ClearUnreachableCapsLock()
 
 bool IsHorizontalArrow(KeyId id) { return id == kScLeft || id == kScRight; }
 bool IsVerticalArrow(KeyId id) { return id == kScUp || id == kScDown; }
+
+bool IsModifier(KeyId id)
+{
+    switch (id) {
+    case 0x1D: case 0xE01D: // ctrl
+    case 0x2A: case 0x36:   // shift
+    case 0x38: case 0xE038: // alt
+    case kScLeftWin: case kScRightWin:
+        return true;
+    default:
+        return false;
+    }
+}
+
+bool NavKeyHeld()
+{
+    for (int slot = 0; slot < kKeySlots; ++slot) {
+        if (g_fromNav[slot])
+            return true;
+    }
+    return false;
+}
+
+// Press `modifier`, then press again every nav-layer key still held, so a
+// modifier joins the chord whatever order the keys went down in. Nav and 4
+// already down sent F4 bare; Alt arriving after it would otherwise never make
+// Alt+F4, since a real keyboard stops repeating F4 once Alt goes down. The
+// second press lands as an ordinary autorepeat of a key that is still down.
+void PressModifierOverNavKeys(KeyId modifier)
+{
+    static INPUT in[1 + kKeySlots];
+    int n = 0;
+    FillKeyInput(in[n++], modifier, true);
+    const bool alt = modifier == kScLAlt || modifier == kScRAlt;
+    for (int slot = 0; slot < kKeySlots; ++slot) {
+        if (!g_fromNav[slot])
+            continue;
+        const KeyId held = g_translated[slot];
+        if (held == kNoKey || held == kSwallowUpOnly || IsModifier(held))
+            continue;
+        // Alt on an arrow is a word jump, and only when Alt came first — not
+        // Alt+arrow, which is Back in a browser.
+        if (alt && (IsHorizontalArrow(held) || IsVerticalArrow(held)))
+            continue;
+        FillKeyInput(in[n++], held, true);
+    }
+    SendInput(n, in, sizeof(INPUT));
+}
 
 // ------------------------------------------------------------------ chords
 
@@ -347,6 +398,7 @@ bool HandlePhysicalKey(const KBDLLHOOKSTRUCT& k, bool down)
 
     // Physical key state, kept before any early return so it can never drift.
     // Autorepeat must not double-count.
+    const bool firstDown = down && g_physDown[slot] == KeyOrigin::Any;
     if (down) {
         if (g_physDown[slot] == KeyOrigin::Any) {
             g_physDown[slot] = KeyOrigin::Physical;
@@ -419,6 +471,7 @@ bool HandlePhysicalKey(const KBDLLHOOKSTRUCT& k, bool down)
 
     if (!down) {
         const KeyId sent = g_translated[slot];
+        g_fromNav[slot] = false;
         if (sent) {
             g_translated[slot] = 0;
             if (sent != kSwallowUpOnly)
@@ -428,8 +481,8 @@ bool HandlePhysicalKey(const KBDLLHOOKSTRUCT& k, bool down)
         return false;
     }
 
-    const Bind& active = g_layerHeld > 0 && g_nav[slot].action != Action::None ? g_nav[slot]
-                                                                              : base;
+    const bool viaNav = g_layerHeld > 0 && g_nav[slot].action != Action::None;
+    const Bind& active = viaNav ? g_nav[slot] : base;
     switch (active.action) {
     case Action::DesktopPrev:
     case Action::DesktopNext:
@@ -449,9 +502,24 @@ bool HandlePhysicalKey(const KBDLLHOOKSTRUCT& k, bool down)
             return true;
         }
         g_translated[slot] = target;
-        SendKey(target, true);
+        g_fromNav[slot] = viaNav;
+        if (firstDown && IsModifier(target) && NavKeyHeld())
+            PressModifierOverNavKeys(target);
+        else
+            SendKey(target, true);
         return true;
     }
+
+    case Action::None:
+        // An unmapped modifier normally passes straight through. With a nav
+        // key held it is sent from here instead, so the nav key's second press
+        // lands after it; its keyup is then translated like any remap's.
+        if (firstDown && IsModifier(id) && NavKeyHeld()) {
+            g_translated[slot] = id;
+            PressModifierOverNavKeys(id);
+            return true;
+        }
+        break;
 
     default:
         break;
