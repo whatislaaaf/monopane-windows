@@ -332,6 +332,7 @@ void LoadConfig()
             else if (name == "board")
                 g_config.board = value == "mx-keys-mini"    ? BoardShape::MxKeysMiniMac
                                  : value == "falchion-rx-lp" ? BoardShape::FalchionRxLowProfile
+                                 : value == "g915-tkl"       ? BoardShape::G915Tkl
                                                              : BoardShape::Full;
             continue;
         }
@@ -376,6 +377,7 @@ bool SaveConfig()
     out += std::string("board            = ") +
            (g_config.board == BoardShape::MxKeysMiniMac          ? "mx-keys-mini"
             : g_config.board == BoardShape::FalchionRxLowProfile ? "falchion-rx-lp"
+            : g_config.board == BoardShape::G915Tkl              ? "g915-tkl"
                                                                  : "full") +
            "\r\n";
 

@@ -329,11 +329,136 @@ const KeyCap kFalchionBoard[] = {
 constexpr int kFalchionBoardW = 1575;
 constexpr int kFalchionBoardH = 500;
 
+// The Logitech G915 TKL, measured off the per-key lamp positions the keyboard
+// itself reports through Windows' LampArray API: a 15u block with 1.5u outer
+// Ctrls, 1.25u modifiers and a 5.75u space, F1-F8 set a little further left
+// than usual, and a media row above. That row and the gap under it are drawn
+// shorter than they are. The media keys and the volume roller are consumer
+// controls rather than ordinary keys, so they are drawn but can't be bound;
+// Fn is handled in the keyboard. The logo and the wireless, game mode and
+// brightness buttons are not drawn.
+const KeyCap kG915TklBoard[] = {
+    // media row
+    { 0xE010, L"Prev",   1118, 0,   80, 55, KCF_UNBINDABLE },
+    { 0xE022, L"Play",   1212, 0,   80, 55, KCF_UNBINDABLE },
+    { 0xE019, L"Next",   1306, 0,   80, 55, KCF_UNBINDABLE },
+    { 0xE020, L"Mute",   1399, 0,   80, 55, KCF_UNBINDABLE },
+    { kNoKey, L"Volume", 1538, 0,   300, 55, KCF_UNBINDABLE },
+
+    // function row
+    { 0x01,   L"Esc",    0,    80,  100, 100, KCF_NONE },
+    { 0x3B,   L"F1",     163,  80,  100, 100, KCF_NONE },
+    { 0x3C,   L"F2",     263,  80,  100, 100, KCF_NONE },
+    { 0x3D,   L"F3",     363,  80,  100, 100, KCF_NONE },
+    { 0x3E,   L"F4",     463,  80,  100, 100, KCF_NONE },
+    { 0x3F,   L"F5",     633,  80,  100, 100, KCF_NONE },
+    { 0x40,   L"F6",     733,  80,  100, 100, KCF_NONE },
+    { 0x41,   L"F7",     833,  80,  100, 100, KCF_NONE },
+    { 0x42,   L"F8",     933,  80,  100, 100, KCF_NONE },
+    { 0x43,   L"F9",     1100, 80,  100, 100, KCF_NONE },
+    { 0x44,   L"F10",    1200, 80,  100, 100, KCF_NONE },
+    { 0x57,   L"F11",    1300, 80,  100, 100, KCF_NONE },
+    { 0x58,   L"F12",    1400, 80,  100, 100, KCF_NONE },
+    { 0xE037, L"PrtSc",  1538, 80,  100, 100, KCF_UNBINDABLE },
+    { 0x46,   L"ScrLk",  1638, 80,  100, 100, KCF_NONE },
+    { 0x45,   L"Pause",  1738, 80,  100, 100, KCF_UNBINDABLE },
+
+    // number row
+    { 0x29,   L"`",      0,    207, 100, 100, KCF_NONE },
+    { 0x02,   L"1",      100,  207, 100, 100, KCF_NONE },
+    { 0x03,   L"2",      200,  207, 100, 100, KCF_NONE },
+    { 0x04,   L"3",      300,  207, 100, 100, KCF_NONE },
+    { 0x05,   L"4",      400,  207, 100, 100, KCF_NONE },
+    { 0x06,   L"5",      500,  207, 100, 100, KCF_NONE },
+    { 0x07,   L"6",      600,  207, 100, 100, KCF_NONE },
+    { 0x08,   L"7",      700,  207, 100, 100, KCF_NONE },
+    { 0x09,   L"8",      800,  207, 100, 100, KCF_NONE },
+    { 0x0A,   L"9",      900,  207, 100, 100, KCF_NONE },
+    { 0x0B,   L"0",      1000, 207, 100, 100, KCF_NONE },
+    { 0x0C,   L"-",      1100, 207, 100, 100, KCF_NONE },
+    { 0x0D,   L"=",      1200, 207, 100, 100, KCF_NONE },
+    { 0x0E,   L"Bksp",   1300, 207, 200, 100, KCF_NONE },
+    { 0xE052, L"Ins",    1538, 207, 100, 100, KCF_NONE },
+    { 0xE047, L"Home",   1638, 207, 100, 100, KCF_NONE },
+    { 0xE049, L"PgUp",   1738, 207, 100, 100, KCF_NONE },
+
+    // top letter row
+    { 0x0F,   L"Tab",    0,    307, 150, 100, KCF_NONE },
+    { 0x10,   L"Q",      150,  307, 100, 100, KCF_NONE },
+    { 0x11,   L"W",      250,  307, 100, 100, KCF_NONE },
+    { 0x12,   L"E",      350,  307, 100, 100, KCF_NONE },
+    { 0x13,   L"R",      450,  307, 100, 100, KCF_NONE },
+    { 0x14,   L"T",      550,  307, 100, 100, KCF_NONE },
+    { 0x15,   L"Y",      650,  307, 100, 100, KCF_NONE },
+    { 0x16,   L"U",      750,  307, 100, 100, KCF_NONE },
+    { 0x17,   L"I",      850,  307, 100, 100, KCF_NONE },
+    { 0x18,   L"O",      950,  307, 100, 100, KCF_NONE },
+    { 0x19,   L"P",      1050, 307, 100, 100, KCF_NONE },
+    { 0x1A,   L"[",      1150, 307, 100, 100, KCF_NONE },
+    { 0x1B,   L"]",      1250, 307, 100, 100, KCF_NONE },
+    { 0x2B,   L"\\",     1350, 307, 150, 100, KCF_ANSI_ONLY },
+    { 0xE053, L"Del",    1538, 307, 100, 100, KCF_NONE },
+    { 0xE04F, L"End",    1638, 307, 100, 100, KCF_NONE },
+    { 0xE051, L"PgDn",   1738, 307, 100, 100, KCF_NONE },
+
+    // home row
+    { 0x3A,   L"Caps",   0,    407, 175, 100, KCF_NONE },
+    { 0x1E,   L"A",      175,  407, 100, 100, KCF_NONE },
+    { 0x1F,   L"S",      275,  407, 100, 100, KCF_NONE },
+    { 0x20,   L"D",      375,  407, 100, 100, KCF_NONE },
+    { 0x21,   L"F",      475,  407, 100, 100, KCF_NONE },
+    { 0x22,   L"G",      575,  407, 100, 100, KCF_NONE },
+    { 0x23,   L"H",      675,  407, 100, 100, KCF_NONE },
+    { 0x24,   L"J",      775,  407, 100, 100, KCF_NONE },
+    { 0x25,   L"K",      875,  407, 100, 100, KCF_NONE },
+    { 0x26,   L"L",      975,  407, 100, 100, KCF_NONE },
+    { 0x27,   L";",      1075, 407, 100, 100, KCF_NONE },
+    { 0x28,   L"'",      1175, 407, 100, 100, KCF_NONE },
+    { 0x1C,   L"Enter",  1275, 407, 225, 100, KCF_ANSI_ONLY },
+    { 0x2B,   L"#",      1275, 407, 100, 100, KCF_ISO_ONLY },
+    { 0x1C,   L"Enter",  1375, 307, 125, 200, KCF_ISO_ONLY },
+
+    // bottom letter row
+    { 0x2A,   L"Shift",  0,    507, 225, 100, KCF_ANSI_ONLY },
+    { 0x2A,   L"Shift",  0,    507, 125, 100, KCF_ISO_ONLY },
+    { 0x56,   L"\\",     125,  507, 100, 100, KCF_ISO_ONLY },
+    { 0x2C,   L"Z",      225,  507, 100, 100, KCF_NONE },
+    { 0x2D,   L"X",      325,  507, 100, 100, KCF_NONE },
+    { 0x2E,   L"C",      425,  507, 100, 100, KCF_NONE },
+    { 0x2F,   L"V",      525,  507, 100, 100, KCF_NONE },
+    { 0x30,   L"B",      625,  507, 100, 100, KCF_NONE },
+    { 0x31,   L"N",      725,  507, 100, 100, KCF_NONE },
+    { 0x32,   L"M",      825,  507, 100, 100, KCF_NONE },
+    { 0x33,   L",",      925,  507, 100, 100, KCF_NONE },
+    { 0x34,   L".",      1025, 507, 100, 100, KCF_NONE },
+    { 0x35,   L"/",      1125, 507, 100, 100, KCF_NONE },
+    { 0x36,   L"Shift",  1225, 507, 275, 100, KCF_NONE },
+    { 0xE048, L"\x2191", 1638, 507, 100, 100, KCF_NONE },
+
+    // modifier row
+    { 0x1D,   L"Ctrl",   0,    607, 150, 100, KCF_NONE },
+    { 0xE05B, L"Win",    150,  607, 125, 100, KCF_NONE },
+    { 0x38,   L"Alt",    275,  607, 125, 100, KCF_NONE },
+    { 0x39,   L"Space",  400,  607, 575, 100, KCF_NONE },
+    { 0xE038, L"Alt",    975,  607, 125, 100, KCF_NONE },
+    { kNoKey, L"Fn",     1100, 607, 125, 100, KCF_UNBINDABLE },
+    { 0xE05D, L"Menu",   1225, 607, 125, 100, KCF_NONE },
+    { 0xE01D, L"Ctrl",   1350, 607, 150, 100, KCF_NONE },
+    { 0xE04B, L"\x2190", 1538, 607, 100, 100, KCF_NONE },
+    { 0xE050, L"\x2193", 1638, 607, 100, 100, KCF_NONE },
+    { 0xE04D, L"\x2192", 1738, 607, 100, 100, KCF_NONE },
+};
+
+constexpr int kG915TklBoardW = 1838;
+constexpr int kG915TklBoardH = 707;
+
 
 std::vector<KeyCap> g_ansi;
 std::vector<KeyCap> g_iso;
 std::vector<KeyCap> g_miniAnsi;
 std::vector<KeyCap> g_miniIso;
+std::vector<KeyCap> g_g915Ansi;
+std::vector<KeyCap> g_g915Iso;
 
 template <size_t N>
 void Filter(const KeyCap (&all)[N], std::vector<KeyCap>& ansi, std::vector<KeyCap>& iso)
@@ -352,6 +477,7 @@ void BuildFilteredBoards()
         return;
     Filter(kBoard, g_ansi, g_iso);
     Filter(kMiniBoard, g_miniAnsi, g_miniIso);
+    Filter(kG915TklBoard, g_g915Ansi, g_g915Iso);
 }
 
 // ------------------------------------------------------------------ naming
@@ -904,6 +1030,11 @@ Board BoardKeys(BoardShape shape, BoardLayout layout)
 
     BuildFilteredBoards();
     const bool iso = layout == BoardLayout::Iso;
+    if (shape == BoardShape::G915Tkl) {
+        const std::vector<KeyCap>& g915 = iso ? g_g915Iso : g_g915Ansi;
+        return Board{ g915.data(), static_cast<int>(g915.size()),
+                      kG915TklBoardW, kG915TklBoardH };
+    }
     const bool mini = shape == BoardShape::MxKeysMiniMac;
     const std::vector<KeyCap>& keys = mini ? (iso ? g_miniIso : g_miniAnsi)
                                            : (iso ? g_iso : g_ansi);
