@@ -1,6 +1,7 @@
 #include "settings.h"
 
 #include <commctrl.h>
+#include <sddl.h>
 #include <windowsx.h>
 
 #include <algorithm>
@@ -584,6 +585,104 @@ void SaveSettings()
 // classic Run key: Run-key apps are staggered by a minute or more at logon
 // (and proved unreliable here), while a logon task fires within seconds.
 
+namespace {
+
+std::wstring XmlEscape(const std::wstring& text)
+{
+    std::wstring out;
+    for (wchar_t c : text) {
+        switch (c) {
+        case L'&': out += L"&amp;"; break;
+        case L'<': out += L"&lt;"; break;
+        case L'>': out += L"&gt;"; break;
+        default: out += c;
+        }
+    }
+    return out;
+}
+
+// The signed-in user's SID, so the task stays theirs even when the UAC prompt
+// is answered with another account's password.
+std::wstring CurrentUserSid()
+{
+    std::wstring sid;
+    HANDLE token = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token))
+        return sid;
+    alignas(TOKEN_USER) BYTE buf[sizeof(TOKEN_USER) + SECURITY_MAX_SID_SIZE];
+    DWORD size = 0;
+    wchar_t* text = nullptr;
+    if (GetTokenInformation(token, TokenUser, buf, sizeof(buf), &size) &&
+        ConvertSidToStringSidW(reinterpret_cast<TOKEN_USER*>(buf)->User.Sid, &text)) {
+        sid = text;
+        LocalFree(text);
+    }
+    CloseHandle(token);
+    return sid;
+}
+
+// The task has to be spelled out as XML because schtasks has no switches for
+// the settings that matter here. Its defaults are meant for batch jobs: they
+// end the program after 72 hours, and refuse to start it or stop it on battery
+// power. ExecutionTimeLimit PT0S means no limit.
+std::wstring AutoStartTaskXml(const std::wstring& exePath, const std::wstring& sid)
+{
+    return LR"(<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <Triggers>
+    <LogonTrigger>
+      <UserId>)" + sid + LR"(</UserId>
+    </LogonTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Author">
+      <UserId>)" + sid + LR"(</UserId>
+      <LogonType>InteractiveToken</LogonType>
+      <RunLevel>LeastPrivilege</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>")" + XmlEscape(exePath) + LR"("</Command>
+    </Exec>
+  </Actions>
+</Task>
+)";
+}
+
+// Writes the task definition to a temp file for schtasks to read, as UTF-16
+// with a BOM. Returns its path, or an empty string on failure.
+std::wstring WriteTaskFile(const std::wstring& xml)
+{
+    wchar_t dir[MAX_PATH + 1];
+    wchar_t path[MAX_PATH];
+    if (GetTempPathW(MAX_PATH + 1, dir) == 0 || GetTempFileNameW(dir, L"mnp", 0, path) == 0)
+        return std::wstring();
+    HANDLE f = CreateFileW(path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                           FILE_ATTRIBUTE_NORMAL, nullptr);
+    bool ok = false;
+    if (f != INVALID_HANDLE_VALUE) {
+        const std::wstring data = L'\xFEFF' + xml;
+        const DWORD bytes = static_cast<DWORD>(data.size() * sizeof(wchar_t));
+        DWORD written = 0;
+        ok = WriteFile(f, data.data(), bytes, &written, nullptr) && written == bytes;
+        CloseHandle(f);
+    }
+    if (!ok) {
+        DeleteFileW(path);
+        return std::wstring();
+    }
+    return path;
+}
+
+} // namespace
+
 bool IsAutoStartEnabled()
 {
     STARTUPINFOW si = { sizeof(si) };
@@ -611,14 +710,19 @@ void SetAutoStart(bool enable)
         RegCloseKey(key);
     }
 
-    wchar_t params[MAX_PATH + 80];
+    std::wstring params;
+    std::wstring taskFile;
     if (enable) {
         wchar_t exePath[MAX_PATH];
         GetModuleFileNameW(nullptr, exePath, MAX_PATH);
-        wsprintfW(params, L"/Create /F /SC ONLOGON /RL LIMITED /TN Monopane /TR \"\\\"%s\\\"\"",
-                  exePath);
+        const std::wstring sid = CurrentUserSid();
+        if (!sid.empty())
+            taskFile = WriteTaskFile(AutoStartTaskXml(exePath, sid));
+        if (taskFile.empty())
+            return;
+        params = L"/Create /F /TN Monopane /XML \"" + taskFile + L"\"";
     } else {
-        wsprintfW(params, L"/Delete /F /TN Monopane");
+        params = L"/Delete /F /TN Monopane";
     }
 
     // Creating or deleting a logon-trigger task needs elevation, so this
@@ -627,12 +731,14 @@ void SetAutoStart(bool enable)
     sei.fMask = SEE_MASK_NOCLOSEPROCESS;
     sei.lpVerb = L"runas";
     sei.lpFile = L"schtasks.exe";
-    sei.lpParameters = params;
+    sei.lpParameters = params.c_str();
     sei.nShow = SW_HIDE;
     if (ShellExecuteExW(&sei) && sei.hProcess) {
         WaitForSingleObject(sei.hProcess, 10000);
         CloseHandle(sei.hProcess);
     }
+    if (!taskFile.empty())
+        DeleteFileW(taskFile.c_str());
 }
 
 void ShowSettingsDialog(HWND owner, HINSTANCE instance)

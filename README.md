@@ -368,7 +368,9 @@ Settings has three tabs — **Switcher**, **Key setup** and **Key options** —
 and, underneath them, **Start with Windows**.
 Autostart uses a Task Scheduler logon task named `Monopane` (the classic Run
 key proved unreliable and is staggered by a minute or more at logon); toggling
-it shows a UAC prompt because logon-trigger tasks require elevation.
+it shows a UAC prompt because logon-trigger tasks require elevation. The
+task is created without Task Scheduler's default 72-hour limit, which would
+otherwise end Monopane after three days without signing out.
 
 Only one instance runs at a time. The hook ignores injected input (from remote
 desktop tools, AutoHotkey, etc.) and only remaps physical keystrokes. Mappings
